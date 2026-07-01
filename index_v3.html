@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스피또 시뮬레이터 - 나무 책상 & 복권 상점 업데이트</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        /* 1. 나무 책상 질감의 배경 구현 (나뭇결 플랭크 스타일) */
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #4a2711;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.4) 0%, transparent 100%),
+                repeating-linear-gradient(0deg, #4a2711, #4a2711 40px, #3d200e 40px, #3d200e 80px);
+            box-shadow: inset 0 0 150px rgba(0,0,0,0.9);
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* 로그인 화면 */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(20, 10, 5, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: #2c1a10;
+            padding: 40px;
+            border-radius: 15px;
+            border: 3px solid #d4af37;
+            width: 380px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.7);
+            text-align: center;
+        }
+
+        .login-box h2 {
+            color: #f1c40f;
+            margin-bottom: 25px;
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: #bdc3c7;
+            margin-bottom: 5px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 5px;
+            border: 1px solid #5c3a21;
+            background: #1a0f0a;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #f1c40f;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: #f1c40f;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        .login-btn:hover {
+            background: #f39c12;
+        }
+
+        .login-tip {
+            margin-top: 15px;
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+
+        /* 메인 게임 컨테이너 */
+        #main-container {
+            display: none;
+            width: 1200px;
+            height: 750px;
+            background: rgba(40, 25, 15, 0.4);
+            border: 10px solid #2c1a10;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+            position: relative;
+        }
+
+        .game-layout {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* 사이드바 */
+        #sidebar {
+            position: absolute;
+            left: 0; top: 0; width: 280px; height: 100%;
+            background: #22130b;
+            border-right: 4px solid #2c1a10;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-profile {
+            background: #361f12;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 5px solid #f1c40f;
+        }
+
+        .user-profile h3 {
+            font-size: 18px;
+            color: #f1c40f;
+            margin-bottom: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .stat-line {
+            font-size: 14px;
+            margin-bottom: 5px;
+            color: #ecf0f1;
+        }
+        .stat-line span {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .menu-btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 12px;
+            background: #5c3a21;
+            color: #fff;
+            border: 1px solid #7f8c8d;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: left;
+            padding-left: 20px;
+            transition: all 0.2s;
+        }
+
+        .menu-btn:hover {
+            background: #cd853f;
+            color: #000;
+            border-color: #cd853f;
+        }
+
+        .menu-btn.active {
+            background: #f1c40f;
+            color: #000;
+            border-color: #f1c40f;
+        }
+
+        /* 복권 구매 -> 복권 상점 오픈 버튼으로 확장 */
+        #open-ticket-shop-btn {
+            margin-top: auto;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            text-align: center;
+            padding-left: 15px;
+            font-size: 18px;
+        }
+
+        #open-ticket-shop-btn:hover {
+            background: #c0392b;
+        }
+
+        /* 메인 콘텐츠 영역 */
+        #content-area {
+            position: absolute;
+            left: 280px; top: 0; right: 0; height: 100%;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 개발자 모드 제어반 */
+        #dev-panel {
+            display: none;
+            background: #c0392b;
+            padding: 12px 25px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 2px solid #fff;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #dev-panel span {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .dev-btn {
+            padding: 6px 12px;
+            background: #fff;
+            color: #000;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .dev-btn:hover {
+            background: #f1c40f;
+        }
+
+        /* 복권 실제 구현 (책상 위에 조명을 받는 장식 효과 적용) */
+        #ticket-wrapper {
+            position: relative;
+            width: 700px;
+            height: 480px;
+            display: none;
+        }
+
+        #ticket-card {
+            width: 100%;
+            height: 100%;
+            background: #ff3385; /* 기본 스피또 1000 핑크 (동적 변경됨) */
+            border-radius: 12px;
+            border: 5px solid #fff;
+            box-shadow: 5px 15px 30px rgba(0,0,0,0.6);
+            padding: 20px;
+            position: relative;
+            color: #000;
+            transition: background-color 0.3s;
+        }
+
+        /* 복권 상단 디자인 헤더 */
+        .ticket-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .ticket-logo {
+            background: #fff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 900;
+            color: #ff3385;
+            font-size: 16px;
+            border: 2px solid #000;
+        }
+
+        .ticket-info-text {
+            font-size: 11px;
+            color: #fff;
+            text-align: right;
+            font-weight: bold;
+            line-height: 1.3;
+        }
+
+        .ticket-price-tag {
+            background: #fff;
+            padding: 3px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 14px;
+            border: 2px solid #000;
+        }
+
+        /* 당첨금액 대형 텍스트 */
+        .ticket-main-prize {
+            text-align: center;
+            font-size: 58px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+        }
+
+        /* 하단 게임 영역 내부 배경 */
+        .ticket-game-container {
+            background: #4cc3ff;
+            border: 4px dashed #fff;
+            border-radius: 10px;
+            height: 250px;
+            position: relative;
+            display: flex;
+            padding: 15px;
+        }
+
+        /* 행운 숫자 영역 */
+        .lucky-zone {
+            width: 160px;
+            border-right: 3px dashed rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding-right: 15px;
+        }
+
+        .zone-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #002266;
+            margin-bottom: 15px;
+            background: rgba(255,255,255,0.7);
+            padding: 2px 10px;
+            border-radius: 5px;
+        }
+
+        .lucky-number-display {
+            font-size: 48px;
+            font-weight: 900;
+            color: #003399;
+        }
+
+        /* 나의 숫자 영역 (6개 고정 유지하되 스피또 종류에 따라 유연하게 맵핑) */
+        .my-zone {
+            flex-grow: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 15px;
+            padding-left: 20px;
+        }
+
+        .number-box {
+            background: rgba(255,255,255,0.85);
+            border-radius: 8px;
+            border: 2px solid #0055ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .num-val {
+            font-size: 32px;
+            font-weight: 900;
+            color: #222;
+        }
+
+        .num-prize {
+            font-size: 13px;
+            font-weight: bold;
+            color: #cc0000;
+            margin-top: 2px;
+        }
+
+        /* 덮개용 스크래치 캔버스 */
+        #scratch-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* 동전 포인터 잔상 효과 */
+        #coin-cursor-follower {
+            position: fixed;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(192, 192, 192, 0.6);
+            border: 2px solid #fff;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            display: none;
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+
+        #idle-message {
+            font-size: 20px;
+            font-weight: bold;
+            color: #bdc3c7;
+            text-align: center;
+            background: rgba(0,0,0,0.4);
+            padding: 20px 40px;
+            border-radius: 10px;
+            border: 1px dashed rgba(255,255,255,0.2);
+        }
+
+        /* 하단 조작계 버튼 */
+        #action-panel {
+            margin-top: 20px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .action-btn {
+            padding: 12px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .discard-btn {
+            background: #e67e22;
+            color: white;
+        }
+        .discard-btn:hover { background: #d35400; }
+
+        .success-btn {
+            background: #2ecc71;
+            color: white;
+        }
+
+        /* 공용 모달창 */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 280px; right: 0; height: 100%;
+            background: rgba(20, 15, 10, 0.95);
+            padding: 40px;
+            display: none;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #f1c40f;
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            color: #f1c40f;
+            font-size: 24px;
+        }
+
+        .close-modal-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        /* 상점 아이템 리스트 */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .shop-item {
+            background: #332218;
+            border: 2px solid #5c3a21;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .shop-item.owned { border-color: #2ecc71; }
+        .shop-item.equipped { border-color: #f1c40f; background: #443325; }
+
+        .item-details h4 {
+            font-size: 16px;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        .item-details p {
+            font-size: 12px;
+            color: #b2bec3;
+        }
+
+        .buy-item-btn {
+            padding: 8px 15px;
+            background: #f1c40f;
+            color: black;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .buy-item-btn:disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+        }
+
+        /* 복권 구매 상점 특별 디자인 */
+        .ticket-shop-card {
+            background: #2c1d11;
+            border: 2px solid #e74c3c;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .ticket-shop-card:hover {
+            transform: translateY(-5px);
+        }
+        .ticket-shop-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .ticket-shop-desc {
+            font-size: 13px;
+            color: #bdc3c7;
+            margin-bottom: 15px;
+        }
+        .ticket-buy-action-btn {
+            width: 100%;
+            padding: 10px;
+            background: #e74c3c;
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .ticket-buy-action-btn:hover {
+            background: #c0392b;
+        }
+
+        /* 은행 디자인 */
+        .bank-container {
+            background: #2c3e50;
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #34495e;
+        }
+        .bank-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .bank-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .bank-btn {
+            flex: 1;
+            padding: 12px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* 랭킹 보드 */
+        .rank-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .rank-table th, .rank-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #443325;
+        }
+        .rank-table th {
+            background: #332218;
+            color: #f1c40f;
+        }
+        .rank-table tr.my-rank {
+            background: rgba(241, 196, 15, 0.2);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="coin-cursor-follower"></div>
+
+    <!-- 로그인 세션 구현부 -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>스피또 시뮬레이터 로그인</h2>
+            <div class="input-group">
+                <label for="login-id">닉네임</label>
+                <input type="text" id="login-id" placeholder="닉네임을 입력하세요">
+            </div>
+            <div class="input-group">
+                <label for="login-pw">비밀번호</label>
+                <input type="password" id="login-pw" placeholder="비밀번호를 입력하세요">
+            </div>
+            <button class="login-btn" onclick="handleLogin()">게임 시작하기</button>
+            <div class="login-tip">※ 개발자 계정은 고유 보안 비밀번호 인증이 필요합니다.</div>
+        </div>
+    </div>
+
+    <!-- 메인 게임 인게임 보드 -->
+    <div id="main-container">
+        <div class="game-layout">
+            
+            <!-- 왼쪽 고정 사이드바 메뉴 -->
+            <div id="sidebar">
+                <div class="user-profile">
+                    <h3 id="display-name">플레이어</h3>
+                    <div class="stat-line">자산: <span id="stat-money">10,000</span>원</div>
+                    <div class="stat-line">대출금: <span id="stat-loan" style="color:#e74c3c;">0</span>원</div>
+                    <div class="stat-line">장착코인: <span id="stat-coin" style="color:#f1c40f;">녹슨 동전</span></div>
+                </div>
+
+                <button class="menu-btn" id="btn-shop" onclick="toggleModal('shop')">🪙 동전 강화 상점</button>
+                <button class="menu-btn" id="btn-bank" onclick="toggleModal('bank')">🏦 중앙 연방 은행</button>
+                <button class="menu-btn" id="btn-rank" onclick="toggleModal('rank')">🏆 실시간 랭킹</button>
+                
+                <!-- 복권 상점 오픈용 메뉴 버튼 -->
+                <button class="menu-btn" id="open-ticket-shop-btn" onclick="toggleModal('ticket-shop')">🛒 🏪 복권 구매 상점</button>
+            </div>
+
+            <!-- 오른쪽 동적 변환 인게임 보드 -->
+            <div id="content-area">
+                
+                <!-- 개발자 전용 특수 권한 치트 대시보드 -->
+                <div id="dev-panel">
+                    <span>[개발자 치트 활성화] 결과 강제 지정:</span>
+                    <button class="dev-btn" onclick="setCheat(1)">1등 강제배정</button>
+                    <button class="dev-btn" onclick="setCheat(2)">2등 강제배정</button>
+                    <button class="dev-btn" onclick="setCheat(3)">3등 강제배정</button>
+                    <button class="dev-btn" onclick="setCheat(0)">치트 해제</button>
+                </div>
+
+                <div id="idle-message">오른쪽 하단의 [복권 구매 상점]에서 즉석복권을 구매하여 책상 위에 올려보세요!</div>
+
+                <!-- 복권 실제 영역 -->
+                <div id="ticket-wrapper">
+                    <div id="ticket-card">
+                        <div class="ticket-header">
+                            <div class="ticket-logo" id="ticket-title-display">즉석식복권 스피또 1000</div>
+                            <div class="ticket-info-text">
+                                제 59 회<br>
+                                <strong>발급일:</strong> <span id="ticket-issue-date">2026.04.30</span><br>
+                                지급기한: 발급일로부터 1년
+                            </div>
+                            <div class="ticket-price-tag" id="ticket-price-display">1,000원</div>
+                        </div>
+
+                        <div class="ticket-main-prize" id="ticket-prize-display">₩500,000,000</div>
+
+                        <div class="ticket-game-container">
+                            <div class="lucky-zone">
+                                <div class="zone-title">행운숫자</div>
+                                <div class="lucky-number-display" id="lbl-lucky">?</div>
+                            </div>
+                            <div class="my-zone">
+                                <div class="number-box"><span class="num-val" id="my-n0">?</span><span class="num-prize" id="my-p0">?</span></div>
+                                <div class="number-box"><span class="num-val" id="my-n1">?</span><span class="num-prize" id="my-p1">?</span></div>
+                                <div class="number-box"><span class="num-val" id="my-n2">?</span><span class="num-prize" id="my-p2">?</span></div>
+                                <div class="number-box"><span class="num-val" id="my-n3">?</span><span class="num-prize" id="my-p3">?</span></div>
+                                <div class="number-box"><span class="num-val" id="my-n4">?</span><span class="num-prize" id="my-p4">?</span></div>
+                                <div class="number-box"><span class="num-val" id="my-n5">?</span><span class="num-prize" id="my-p5">?</span></div>
+                            </div>
+
+                            <canvas id="scratch-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 복권 하단 액션 반응형 패널 -->
+                <div id="action-panel"></div>
+
+            </div>
+
+            <!-- 각 기능별 팝업 레이어 통합 관리 구조 -->
+            <!-- 1. 동전 상점 모달 -->
+            <div class="modal-overlay" id="modal-shop">
+                <div class="modal-header">
+                    <h2>🪙 동전 강화 상점</h2>
+                    <button class="close-modal-btn" onclick="closeAllModals()">×</button>
+                </div>
+                <div class="shop-grid" id="shop-items-container"></div>
+            </div>
+
+            <!-- 2. 복권 상점 모달 (신규 추가 요구사항 구현) -->
+            <div class="modal-overlay" id="modal-ticket-shop">
+                <div class="modal-header">
+                    <h2>🏪 즉석 복권 판매 상점</h2>
+                    <button class="close-modal-btn" onclick="closeAllModals()">×</button>
+                </div>
+                <div class="shop-grid">
+                    <div class="ticket-shop-card" style="border-color: #2ecc71;">
+                        <div class="ticket-shop-title" style="color: #2ecc71;">스피또 500</div>
+                        <div class="ticket-shop-desc">구매가: 500원<br><strong>최대 당첨금: 2억 원</strong><br>가볍게 즐기는 실속형 즉석복권</div>
+                        <button class="ticket-buy-action-btn" style="background: #2ecc71;" onclick="buyTicket('spitto500')">500원에 구매하기</button>
+                    </div>
+                    <div class="ticket-shop-card" style="border-color: #ff3385;">
+                        <div class="ticket-shop-title" style="color: #ff3385;">스피또 1000</div>
+                        <div class="ticket-shop-desc">구매가: 1,000원<br><strong>최대 당첨금: 5억 원</strong><br>가장 인기 있는 스탠다드 복권</div>
+                        <button class="ticket-buy-action-btn" style="background: #ff3385;" onclick="buyTicket('spitto1000')">1,000원에 구매하기</button>
+                    </div>
+                    <div class="ticket-shop-card" style="border-color: #e67e22;">
+                        <div class="ticket-shop-title" style="color: #e67e22;">스피또 2000</div>
+                        <div class="ticket-shop-desc">구매가: 2,000원<br><strong>최대 당첨금: 10억 원</strong><br>인생 역전을 위한 초대형 즉석복권</div>
+                        <button class="ticket-buy-action-btn" style="background: #e67e22;" onclick="buyTicket('spitto2000')">2,000원에 구매하기</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 은행 모달 -->
+            <div class="modal-overlay" id="modal-bank">
+                <div class="modal-header">
+                    <h2>🏦 중앙 연방 은행</h2>
+                    <button class="close-modal-btn" onclick="closeAllModals()">×</button>
+                </div>
+                <div class="bank-container">
+                    <div class="bank-row">
+                        <span>현재 내 보유 자산:</span>
+                        <span id="bank-my-money">0원</span>
+                    </div>
+                    <div class="bank-row">
+                        <span>현재 총 대출 금액:</span>
+                        <span id="bank-loan-amount" style="color:#e74c3c;">0원</span>
+                    </div>
+                    <div class="bank-row">
+                        <span>대출 실행 경과 일수:</span>
+                        <span id="bank-loan-days">0일 / 20일</span>
+                    </div>
+                    <div class="bank-row" style="font-size:13px; color:#bdc3c7; border-top:1px solid #555; padding-top:10px;">
+                        <span>※ 이자율 복리 안내: 실제 시간 기준 하루마다 대출 원리금 총액의 2.0% 이자가 누적 가산됩니다.</span>
+                    </div>
+                    <div style="margin-top: 15px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 5px; font-size: 13px;">
+                        <strong>⏳ 테스트 기능:</strong> 
+                        <button onclick="simulateOneDay()" style="padding: 3px 8px; background: #e67e22; border:none; color:white; border-radius:3px; cursor:pointer; font-weight:bold; margin-left:10px;">실제 시간 1일 경과시키기</button>
+                    </div>
+                    <div class="bank-actions">
+                        <button class="bank-btn" style="background:#2ecc71; color:white;" onclick="executeLoan()">급전 대출 요청 (1,000,000원 빌리기)</button>
+                        <button class="bank-btn" style="background:#e74c3c; color:white;" onclick="repayLoan()">대출 전액 조기상환 하기</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 랭킹 모달 -->
+            <div class="modal-overlay" id="modal-rank">
+                <div class="modal-header">
+                    <h2>🏆 자산가 실시간 글로벌 랭킹</h2>
+                    <button class="close-modal-btn" onclick="closeAllModals()">×</button>
+                </div>
+                <table class="rank-table">
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>플레이어 닉네임</th>
+                            <th>총 보유 자산</th>
+                            <th>상태</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rank-tbody"></tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // 전역 상태 관리 데이터 구조
+        let userData = {
+            nickname: "",
+            money: 10000,
+            loan: 0,
+            loanStartTime: null,
+            ownedCoins: ["rust"],
+            equippedCoin: "rust"
+        };
+
+        const coinDetails = {
+            rust: { name: "작고 녹슨 동전", price: 0, radius: 12, luck: 1, color: "#8a7355", effect: "none" },
+            copper: { name: "구리 동전", price: 10000, radius: 18, luck: 1.5, color: "#b87333", effect: "none" },
+            glow_copper: { name: "빛이 나는 구리 동전", price: 50000, radius: 22, luck: 3, color: "#ff9933", effect: "glow" },
+            silver: { name: "은화", price: 200000, radius: 26, luck: 8, color: "#cccccc", effect: "none" },
+            glow_silver: { name: "빛이 나는 은화", price: 1000000, radius: 32, luck: 25, color: "#e6ffff", effect: "glow" },
+            gold: { name: "금화", price: 10000000, radius: 38, luck: 100, color: "#ffd700", effect: "none" },
+            glow_gold: { name: "빛이 나는 금화", price: 50000000, radius: 44, luck: 350, color: "#ffff99", effect: "glow" },
+            commem: { name: "기념 주화", price: 1000000000, radius: 52, luck: 1000, color: "#ba55d3", effect: "sparkle" },
+            glow_commem: { name: "빛이 나는 기념 주화", price: 1500000000, radius: 60, luck: 1200, color: "#ff00ff", effect: "super_glow" }
+        };
+
+        // 복권 종류 구성 데이터 사양
+        const ticketTypes = {
+            spitto500: { name: "스피또 500", price: 500, maxPrize: "₩200,000,000", bg: "#2ecc71", logoColor: "#2ecc71", prizePool: [500, 1000, 5000, 100000, 200000000] },
+            spitto1000: { name: "스피또 1000", price: 1000, maxPrize: "₩500,000,000", bg: "#ff3385", logoColor: "#ff3385", prizePool: [1000, 3000, 100000, 20000000, 500000000] },
+            spitto2000: { name: "스피또 2000", price: 2000, maxPrize: "₩1,000,000,000", bg: "#e67e22", logoColor: "#e67e22", prizePool: [2000, 4000, 200000, 100000000, 1000000000] }
+        };
+
+        let mockLeaderboard = [
+            { nickname: "복권계의스티브잡스", money: 5400000000 },
+            { nickname: "강남건물주가꿈", money: 1250000000 },
+            { nickname: "인생은한방이지", money: 150000000 },
+            { nickname: "벼락부자대기자", money: 35000000 },
+            { nickname: "티끌모아태산족", money: 250000 }
+        ];
+
+        let currentTicket = null;
+        let isScratching = false;
+        let ctx = null;
+        let canvas = null;
+        let cheatCode = 0;
+        let ticketClaimed = false;
+
+        const follower = document.getElementById('coin-cursor-follower');
+        document.addEventListener('mousemove', (e) => {
+            follower.style.left = e.clientX + 'px';
+            follower.style.top = e.clientY + 'px';
+        });
+
+        function handleLogin() {
+            const idInput = document.getElementById('login-id').value.trim();
+            const pwInput = document.getElementById('login-pw').value;
+
+            if(!idInput || !pwInput) {
+                alert("닉네임과 비밀번호를 정확히 기입하여 주십시오.");
+                return;
+            }
+
+            if(idInput === "개발자") {
+                if(pwInput !== "7777") {
+                    alert("경고: '개발자' 관리 계정의 비밀번호가 일치하지 않습니다.");
+                    return;
+                }
+                document.getElementById('dev-panel').style.display = "flex";
+                alert("개발자 마스터 계정 로그인 성공. 권한 치트 대시보드가 활성화되었습니다.");
+            }
+
+            userData.nickname = idInput;
+            const savedData = localStorage.getItem("lottery_save_" + idInput);
+            if(savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    if(parsed.password && parsed.password !== pwInput) {
+                        alert("등록된 계정 비밀번호와 일치하지 않습니다.");
+                        return;
+                    }
+                    userData.money = parsed.money;
+                    userData.loan = parsed.loan;
+                    userData.loanStartTime = parsed.loanStartTime;
+                    userData.ownedCoins = parsed.ownedCoins || ["rust"];
+                    userData.equippedCoin = parsed.equippedCoin || "rust";
+                } catch(e) { console.error(e); }
+            } else {
+                userData.password = pwInput;
+            }
+
+            document.getElementById('login-screen').style.display = "none";
+            document.getElementById('main-container').style.display = "block";
+            
+            updateUI();
+            checkBankStatus();
+            setInterval(checkBankStatus, 3000);
+        }
+
+        function saveGame() {
+            if(!userData.nickname) return;
+            localStorage.setItem("lottery_save_" + userData.nickname, JSON.stringify(userData));
+        }
+
+        function updateUI() {
+            document.getElementById('display-name').innerText = userData.nickname;
+            document.getElementById('stat-money').innerText = userData.money.toLocaleString();
+            document.getElementById('stat-loan').innerText = userData.loan.toLocaleString();
+            
+            const currentCoinOpt = coinDetails[userData.equippedCoin];
+            document.getElementById('stat-coin').innerText = currentCoinOpt.name;
+            document.getElementById('stat-coin').style.color = currentCoinOpt.color;
+
+            follower.style.backgroundColor = currentCoinOpt.color;
+            if (currentCoinOpt.effect.includes("glow")) {
+                follower.style.boxShadow = `0 0 15px ${currentCoinOpt.color}`;
+            } else {
+                follower.style.boxShadow = "none";
+            }
+        }
+
+        // 복권 통합 구매 및 셋업 모듈 (발급일 오늘 날짜 기능 탑재)
+        function buyTicket(type) {
+            const config = ticketTypes[type];
+            if(!config) return;
+
+            if(userData.money < config.price) {
+                alert("보유 자산이 부족합니다. 은행 메뉴를 확인해보세요.");
+                return;
+            }
+            if(currentTicket !== null) {
+                alert("아직 정산되거나 버려지지 않은 복권이 책상 위에 있습니다.");
+                return;
+            }
+
+            userData.money -= config.price;
+            ticketClaimed = false;
+            updateUI();
+            saveGame();
+            closeAllModals();
+
+            document.getElementById('idle-message').style.display = "none";
+            document.getElementById('ticket-wrapper').style.display = "block";
+            document.getElementById('action-panel').innerHTML = ""; 
+
+            // 오늘 날짜 구하기 핵심 탑재 사양
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            document.getElementById('ticket-issue-date').innerText = `${year}.${month}.${day}`;
+
+            // 상점 선택에 따른 UI 스킨 및 텍스트 렌더링 매핑
+            document.getElementById('ticket-card').style.backgroundColor = config.bg;
+            const logoEl = document.getElementById('ticket-title-display');
+            logoEl.innerText = "즉석식복권 " + config.name;
+            logoEl.style.color = config.bg;
+            document.getElementById('ticket-price-display').innerText = config.price.toLocaleString() + "원";
+            document.getElementById('ticket-prize-display').innerText = config.maxPrize;
+
+            // 로직 기반 복권 난수 및 당첨 테이블 생성
+            let luckyNum = Math.floor(Math.random() * 9) + 1;
+            let myNumbers = [];
+            let targetRank = 0; 
+
+            const coinLuck = coinDetails[userData.equippedCoin].luck;
+
+            if(cheatCode > 0) {
+                targetRank = cheatCode;
+            } else {
+                let roll = Math.random() * 100;
+                let p1 = 0.01 * coinLuck;
+                let p2 = 0.1 * coinLuck;
+                let p3 = 5.0; 
+                let p4 = 20.0;
+                let p5 = 35.0;
+
+                if(roll <= p1) targetRank = 1;
+                else if(roll <= (p1 + p2)) targetRank = 2;
+                else if(roll <= (p1 + p2 + p3)) targetRank = 3;
+                else if(roll <= (p1 + p2 + p3 + p4)) targetRank = 4;
+                else if(roll <= (p1 + p2 + p3 + p4 + p5)) targetRank = 5;
+            }
+
+            // 6개 숫자 슬롯 바인딩
+            for(let i=0; i<6; i++) {
+                let n = Math.floor(Math.random() * 9) + 1;
+                while(n === luckyNum) {
+                    n = Math.floor(Math.random() * 9) + 1;
+                }
+                let randomPrize = config.prizePool[Math.floor(Math.random() * 3)];
+                myNumbers.push({ num: n, prize: randomPrize, isWin: false });
+            }
+
+            if(targetRank > 0) {
+                let winSlot = Math.floor(Math.random() * 6);
+                myNumbers[winSlot].num = luckyNum;
+                myNumbers[winSlot].isWin = true;
+                
+                if(targetRank === 1) myNumbers[winSlot].prize = config.prizePool[4];
+                if(targetRank === 2) myNumbers[winSlot].prize = config.prizePool[3];
+                if(targetRank === 3) myNumbers[winSlot].prize = config.prizePool[2];
+                if(targetRank === 4) myNumbers[winSlot].prize = config.prizePool[1];
+                if(targetRank === 5) myNumbers[winSlot].prize = config.prizePool[0];
+            }
+
+            currentTicket = {
+                lucky: luckyNum,
+                mySlots: myNumbers,
+                rank: targetRank
+            };
+
+            document.getElementById('lbl-lucky').innerText = luckyNum;
+            for(let i=0; i<6; i++) {
+                document.getElementById(`my-n${i}`).innerText = myNumbers[i].num;
+                document.getElementById(`my-p${i}`).innerText = "₩" + myNumbers[i].prize.toLocaleString();
+            }
+
+            initScratchCanvas();
+        }
+
+        function initScratchCanvas() {
+            canvas = document.getElementById('scratch-canvas');
+            ctx = canvas.getContext('2d');
+            
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#b2bec3';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#95a5a6';
+            ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=8) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i+20, canvas.height); ctx.stroke();
+            }
+
+            ctx.font = "bold 15px 'Malgun Gothic'";
+            ctx.fillStyle = "#2c3e50";
+            ctx.textAlign = "center";
+            ctx.fillText("※ 마우스 좌클릭 상태로 책상 위 복권을 긁으세요 ※", canvas.width/2, canvas.height/2 + 5);
+
+            canvas.removeEventListener('mousedown', scratchStart);
+            canvas.removeEventListener('mousemove', scratchMove);
+            
+            canvas.addEventListener('mousedown', scratchStart);
+            canvas.addEventListener('mousemove', scratchMove);
+            window.addEventListener('mouseup', scratchEnd);
+            
+            follower.style.display = "block";
+        }
+
+        function scratchStart(e) {
+            if(e.button === 0) { 
+                isScratching = true;
+                scratchDraw(e);
+            }
+        }
+
+        function scratchMove(e) {
+            if(!isScratching) return;
+            scratchDraw(e);
+        }
+
+        function scratchEnd() {
+            if(!isScratching) return;
+            isScratching = false;
+            checkScratchPercentage();
+        }
+
+        function scratchDraw(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const radius = coinDetails[userData.equippedCoin].radius;
+
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function checkScratchPercentage() {
+            if(currentTicket === null || ticketClaimed) return;
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const pixels = imgData.data;
+            let transparentCount = 0;
+
+            for (let i = 3; i < pixels.length; i += 16) {
+                if (pixels[i] === 0) transparentCount++;
+            }
+
+            const totalSampled = pixels.length / 16;
+            const revealPercent = (transparentCount / totalSampled) * 100;
+
+            if(revealPercent >= 60) {
+                processTicketSettlement();
+            }
+        }
+
+        function processTicketSettlement() {
+            if(ticketClaimed) return;
+            ticketClaimed = true;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            follower.style.display = "none";
+
+            let wonAmount = 0;
+            currentTicket.mySlots.forEach(slot => {
+                if(slot.isWin) wonAmount += slot.prize;
+            });
+
+            const actionPanel = document.getElementById('action-panel');
+
+            if(wonAmount > 0) {
+                userData.money += wonAmount;
+                updateUI();
+                saveGame();
+
+                actionPanel.innerHTML = `<button class="action-btn success-btn" onclick="clearTicketState()">🎉 당첨 축하금 수령 완료 (+${wonAmount.toLocaleString()}원)</button>`;
+                alert(`축하합니다! 당첨번호 일치로 총 ${wonAmount.toLocaleString()}원이 지급되었습니다!`);
+            } else {
+                actionPanel.innerHTML = `<button class="action-btn discard-btn" onclick="clearTicketState()">🗑️ 꽝! 낙첨된 복권 책상에서 버리기</button>`;
+            }
+        }
+
+        function clearTicketState() {
+            currentTicket = null;
+            document.getElementById('ticket-wrapper').style.display = "none";
+            document.getElementById('idle-message').style.display = "block";
+            document.getElementById('action-panel').innerHTML = "";
+            updateUI();
+        }
+
+        function setCheat(rank) {
+            cheatCode = rank;
+            const buttons = document.querySelectorAll('.dev-btn');
+            buttons.forEach(btn => btn.style.background = '#fff');
+            if(rank > 0) {
+                event.target.style.background = '#f1c40f';
+                alert(`[치트] 다음 복권 결과가 무조건 ${rank}등 당첨으로 사전 고정됩니다.`);
+            } else {
+                alert("치트 해제 완료.");
+            }
+        }
+
+        function toggleModal(type) {
+            document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.modal-overlay').forEach(modal => modal.style.display = 'none');
+
+            const targetModal = document.getElementById(`modal-${type}`);
+            const targetBtn = document.getElementById(`btn-${type}`);
+
+            if(targetModal) {
+                targetModal.style.display = "block";
+                if(targetBtn) targetBtn.classList.add('active');
+
+                if(type === 'shop') renderShopItems();
+                if(type === 'bank') renderBankStatus();
+                if(type === 'rank') renderLeaderboard();
+            }
+        }
+
+        function closeAllModals() {
+            document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.modal-overlay').forEach(modal => modal.style.display = 'none');
+        }
+
+        function renderShopItems() {
+            const container = document.getElementById('shop-items-container');
+            container.innerHTML = "";
+
+            Object.keys(coinDetails).forEach(key => {
+                const coin = coinDetails[key];
+                let btnHtml = "";
+
+                if(userData.equippedCoin === key) {
+                    btnHtml = `<button class="buy-item-btn" disabled style="background:#2ecc71; color:white;">장착 중</button>`;
+                } else if(userData.ownedCoins.includes(key)) {
+                    btnHtml = `<button class="buy-item-btn" onclick="equipCoin('${key}')" style="background:#3498db; color:white;">장착하기</button>`;
+                } else {
+                    btnHtml = `<button class="buy-item-btn" onclick="buyCoin('${key}')">${coin.price.toLocaleString()}원</button>`;
+                }
+
+                let effectDesc = `반경: ${coin.radius}px | 행운 배율: x${coin.luck}`;
+                const card = document.createElement('div');
+                card.className = `shop-item ${userData.equippedCoin === key ? 'equipped' : (userData.ownedCoins.includes(key) ? 'owned' : '')}`;
+                card.innerHTML = `
+                    <div class="item-details">
+                        <h4 style="color:${coin.color};">${coin.name}</h4>
+                        <p>${effectDesc}</p>
+                    </div>
+                    <div>${btnHtml}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function buyCoin(key) {
+            const coin = coinDetails[key];
+            if(userData.money < coin.price) {
+                alert("잔액이 부족합니다.");
+                return;
+            }
+            userData.money -= coin.price;
+            userData.ownedCoins.push(key);
+            userData.equippedCoin = key;
+            updateUI();
+            renderShopItems();
+            saveGame();
+            alert(`${coin.name}을 구매 및 장착 완료했습니다.`);
+        }
+
+        function equipCoin(key) {
+            userData.equippedCoin = key;
+            updateUI();
+            renderShopItems();
+            saveGame();
+        }
+
+        function renderBankStatus() {
+            document.getElementById('bank-my-money').innerText = userData.money.toLocaleString() + "원";
+            document.getElementById('bank-loan-amount').innerText = userData.loan.toLocaleString() + "원";
+            if(userData.loan > 0 && userData.loanStartTime) {
+                const elapsedDays = Math.floor((Date.now() - userData.loanStartTime) / (1000 * 60 * 60 * 24));
+                document.getElementById('bank-loan-days').innerText = `${elapsedDays}일 경과 / 20일 한도`;
+            } else {
+                document.getElementById('bank-loan-days').innerText = "0일 (대출 없음)";
+            }
+        }
+
+        function executeLoan() {
+            if(userData.loan > 0) {
+                alert("기존 대출 잔액이 존재하여 추가 대출이 불가합니다.");
+                return;
+            }
+            userData.loan = 1000000;
+            userData.money += 1000000;
+            userData.loanStartTime = Date.now();
+            updateUI();
+            renderBankStatus();
+            saveGame();
+            alert("1,000,000원 대출이 완료되었습니다. 20일 이내에 원리금을 상환하지 않으면 파산합니다.");
+        }
+
+        function repayLoan() {
+            if(userData.loan <= 0) {
+                alert("상환할 대출 채무가 없습니다.");
+                return;
+            }
+            if(userData.money < userData.loan) {
+                alert("자산이 대출 상환금액보다 부족합니다.");
+                return;
+            }
+            userData.money -= userData.loan;
+            userData.loan = 0;
+            userData.loanStartTime = null;
+            updateUI();
+            renderBankStatus();
+            saveGame();
+            alert("대출금을 전액 상환하여 채무를 변제했습니다.");
+        }
+
+        function checkBankStatus() {
+            if(userData.loan <= 0 || !userData.loanStartTime) return;
+            const now = Date.now();
+            const diffTime = now - userData.loanStartTime;
+            const elapsedDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            if(elapsedDays > 0) {
+                let currentTotalLoan = 1000000 * Math.pow(1.02, elapsedDays);
+                userData.loan = Math.floor(currentTotalLoan);
+            }
+            if(elapsedDays >= 20) {
+                handleBankruptcy();
+            }
+            document.getElementById('stat-loan').innerText = userData.loan.toLocaleString();
+        }
+
+        function simulateOneDay() {
+            if(userData.loan <= 0 || !userData.loanStartTime) {
+                alert("현재 대출 중인 상태가 아닙니다.");
+                return;
+            }
+            userData.loanStartTime -= (1000 * 60 * 60 * 24);
+            const now = Date.now();
+            const diffTime = now - userData.loanStartTime;
+            const elapsedDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            let currentTotalLoan = 1000000 * Math.pow(1.02, elapsedDays);
+            userData.loan = Math.floor(currentTotalLoan);
+            updateUI();
+            renderBankStatus();
+            checkBankStatus();
+            saveGame();
+            alert(`[테스트] 가상 시간 1일이 경과되어 2% 복리 이자가 가산되었습니다.`);
+        }
+
+        function handleBankruptcy() {
+            localStorage.removeItem("lottery_save_" + userData.nickname);
+            alert("🚨 [파산 선고 - GAME OVER] 🚨\n\n대출 상환 유예 기간(20일)을 초과하여 파산했습니다. 모든 계정과 자산 정보가 강제 법적 압류 및 초기화 처리됩니다.");
+            window.location.reload();
+        }
+
+        function renderLeaderboard() {
+            const tbody = document.getElementById('rank-tbody');
+            tbody.innerHTML = "";
+            let fullList = [...mockLeaderboard];
+            fullList = fullList.filter(item => item.nickname !== userData.nickname);
+            fullList.push({ nickname: userData.nickname + " (나)", money: userData.money });
+            fullList.sort((a, b) => b.money - a.money);
+
+            fullList.forEach((player, index) => {
+                const tr = document.createElement('tr');
+                if(player.nickname.includes("(나)")) tr.className = "my-rank";
+                let badge = "";
+                if(index === 0) badge = "🥇 ";
+                else if(index === 1) badge = "🥈 ";
+                else if(index === 2) badge = "🥉 ";
+
+                tr.innerHTML = `
+                    <td>${badge}${index + 1}위</td>
+                    <td>${player.nickname}</td>
+                    <td>${player.money.toLocaleString()}원</td>
+                    <td><span style="color:${player.money > 100000000 ? '#f1c40f' : '#fff'}">${player.money > 100000000 ? '재벌' : '일반'}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>
+</body>
+</html>
